@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d18">
+  <title>Chatify — Game on</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #eff5ff;
+      --muted: #8998b4;
+      --line: #27344b;
+      --purple: #a78bfa;
+      --purple-light: #282044;
+      --surface: #111a2b;
+      --page: #080d18;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--page); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      width: min(1440px, 100%);
+      height: min(900px, 100vh);
+      min-height: 600px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 18px 70px #30385b12;
+    }
+
+    .sidebar { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 27px 24px 23px; }
+    .brand-mark {
+      display: grid; width: 39px; height: 39px; place-items: center;
+      color: #fff; background: linear-gradient(145deg, #9278f2, #6f51dd);
+      border-radius: 14px; box-shadow: 0 6px 13px #7658e83b;
+    }
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-name { font-size: 19px; font-weight: 750; letter-spacing: -.6px; }
+    .brand-name span { color: var(--purple); }
+    .section-label { margin: 5px 24px 12px; color: #a4a8b7; font-size: 10px; font-weight: 750; letter-spacing: 1.4px; }
+    .search-wrap { position: relative; margin: 0 17px 23px; }
+    .search-wrap svg { position: absolute; top: 12px; left: 13px; width: 17px; color: #a5a9b8; pointer-events: none; }
+    .search {
+      width: 100%; height: 41px; padding: 0 12px 0 39px;
+      color: var(--ink); background: #f7f8fb; border: 1px solid transparent;
+      border-radius: 12px; outline: none; font-size: 12px; transition: .18s ease;
+    }
+    .search:focus { background: white; border-color: #d9d1ff; box-shadow: 0 0 0 3px #7658e814; }
+    .search::placeholder { color: #a5a9b8; }
+    .contact-list { flex: 1; overflow: auto; padding: 0 10px 12px; }
+    .contact {
+      display: flex; width: 100%; align-items: center; gap: 12px;
+      padding: 11px 12px; border: 0; border-radius: 13px; background: transparent;
+      text-align: left; cursor: pointer; transition: background .16s ease;
+    }
+    .contact:hover { background: #f8f8fc; }
+    .contact.active { background: var(--purple-light); }
+    .avatar-wrap { position: relative; flex: 0 0 auto; }
+    .avatar {
+      display: grid; width: 43px; height: 43px; place-items: center; overflow: hidden;
+      color: #fff; border-radius: 15px; font-size: 15px; font-weight: 700;
+      background: linear-gradient(145deg, #ffc89c, #ed8e81);
+    }
+    .avatar.small { width: 38px; height: 38px; border-radius: 13px; font-size: 13px; }
+    .avatar.large { width: 48px; height: 48px; border-radius: 17px; }
+    .avatar[data-tone="lilac"] { background: linear-gradient(145deg, #c9b9ff, #8870df); }
+    .avatar[data-tone="mint"] { background: linear-gradient(145deg, #a9e3ce, #52b79b); }
+    .avatar[data-tone="blue"] { background: linear-gradient(145deg, #a8d7ff, #659bea); }
+    .avatar[data-tone="rose"] { background: linear-gradient(145deg, #ffc1d1, #e879a0); }
+    .avatar[data-tone="gold"] { background: linear-gradient(145deg, #ffe09a, #e6a946); }
+    .online-dot { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border: 2px solid white; border-radius: 50%; background: #45c99a; }
+    .contact-copy { flex: 1; min-width: 0; }
+    .contact-top, .contact-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .contact-name { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .contact-time, .contact-preview { color: var(--muted); font-size: 10px; }
+    .contact-preview { display: block; overflow: hidden; margin-top: 5px; text-overflow: ellipsis; white-space: nowrap; }
+    .unread { display: grid; min-width: 18px; height: 18px; place-items: center; padding: 0 5px; color: white; background: var(--purple); border-radius: 99px; font-size: 9px; font-weight: 700; }
+    .me-card { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 8px 11px; padding: 13px 21px; border-top: 1px solid var(--line); }
+    .me-copy { min-width: 0; }
+    .me-name { font-size: 12px; font-weight: 700; }
+    .me-status { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .more-button, .icon-button {
+      display: grid; width: 36px; height: 36px; place-items: center;
+      color: #8e93a5; background: transparent; border: 0; border-radius: 11px; cursor: pointer;
+    }
+    .more-button:hover, .icon-button:hover { color: var(--purple); background: #f5f2ff; }
+    .more-button svg, .icon-button svg { width: 19px; height: 19px; }
+
+    .conversation { display: flex; min-width: 0; flex-direction: column; background: #fff; }
+    .chat-header { display: flex; min-height: 88px; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 30px; border-bottom: 1px solid var(--line); }
+    .person { display: flex; min-width: 0; align-items: center; gap: 13px; }
+    .person-info { min-width: 0; }
+    .person-name { overflow: hidden; font-size: 14px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .person-status { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: #8e94a5; font-size: 11px; }
+    .person-status .online-dot { position: static; width: 7px; height: 7px; border: 0; }
+    .header-actions { display: flex; gap: 4px; }
+    .messages {
+      display: flex; flex: 1; flex-direction: column; gap: 18px; overflow-y: auto;
+      padding: 27px clamp(18px, 5vw, 70px) 25px; background:
+        radial-gradient(ellipse at 86% 4%, #f6f2ff 0, transparent 33%),
+        linear-gradient(#fff, #fff);
+    }
+    .messages[data-background="lavender"] { background: radial-gradient(ellipse at 86% 4%, #e8ddff 0, transparent 40%), linear-gradient(#f8f5ff, #f8f5ff); }
+    .messages[data-background="sky"] { background: radial-gradient(ellipse at 86% 4%, #cde8ff 0, transparent 40%), linear-gradient(#f2f9ff, #f2f9ff); }
+    .messages[data-background="mint"] { background: radial-gradient(ellipse at 86% 4%, #c9efdc 0, transparent 40%), linear-gradient(#f2fbf6, #f2fbf6); }
+    .messages[data-background="sunset"] { background: radial-gradient(ellipse at 86% 4%, #ffd8c6 0, transparent 40%), linear-gradient(#fff7f2, #fff7f2); }
+    .day-divider { display: flex; align-items: center; gap: 13px; margin: 2px 0 4px; color: #a3a8b7; font-size: 10px; }
+    .day-divider::before, .day-divider::after { height: 1px; flex: 1; background: var(--line); content: ""; }
+    .message-row { display: flex; align-items: flex-end; gap: 9px; }
+    .message-row.mine { justify-content: flex-end; }
+    .message-avatar { width: 28px; height: 28px; border-radius: 10px; font-size: 10px; }
+    .message-content { max-width: min(72%, 440px); }
+    .bubble {
+      padding: 11px 14px; color: #4a4e61; background: #f4f5f9;
+      border-radius: 4px 15px 15px 15px; font-size: 12px; line-height: 1.55;
+      overflow-wrap: anywhere; white-space: pre-wrap;
+    }
+    .mine .bubble { color: white; background: linear-gradient(135deg, #8669ed, #7054dc); border-radius: 15px 4px 15px 15px; }
+    .message-time { margin: 5px 3px 0; color: #a5a9b6; font-size: 9px; }
+    .mine .message-time { text-align: right; }
+    .composer-wrap { padding: 15px clamp(18px, 5vw, 70px) 22px; }
+    .composer {
+      display: flex; align-items: flex-end; gap: 8px; padding: 8px;
+      background: #f7f8fb; border: 1px solid #f0f1f5; border-radius: 15px;
+      transition: border-color .18s, box-shadow .18s;
+    }
+    .composer:focus-within { border-color: #d9d1ff; box-shadow: 0 0 0 3px #7658e810; }
+    .composer textarea {
+      flex: 1; min-width: 0; max-height: 110px; min-height: 38px; padding: 10px 5px;
+      resize: none; color: var(--ink); background: transparent; border: 0; outline: 0;
+      font-size: 12px; line-height: 1.4;
+    }
+    .composer textarea::placeholder { color: #a2a7b6; }
+    .send-button {
+      display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center;
+      color: white; background: var(--purple); border: 0; border-radius: 12px;
+      cursor: pointer; transition: transform .15s, background .15s;
+    }
+    .send-button:hover { background: #6546d5; transform: translateY(-1px); }
+    .send-button:focus-visible, button:focus-visible { outline: 3px solid #b9aaff; outline-offset: 2px; }
+    .send-button svg { width: 18px; height: 18px; }
+    .empty-state { margin: auto; color: var(--muted); font-size: 12px; text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 14px; }
+    .mobile-back { display: none; }
+    [hidden] { display: none !important; }
+    .auth-screen {
+      display: grid; min-height: 100vh; place-items: center; padding: 22px;
+      background: radial-gradient(ellipse at 15% 10%, #eee9ff 0, transparent 38%), var(--page);
+    }
+    .auth-card {
+      width: min(420px, 100%); padding: 32px; background: white; border: 1px solid var(--line);
+      border-radius: 22px; box-shadow: 0 18px 70px #30385b12;
+    }
+    .auth-card .brand { padding: 0 0 24px; }
+    .auth-title { margin: 0 0 7px; font-size: 21px; letter-spacing: -.5px; }
+    .auth-description, .auth-note { color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .auth-note { margin: 16px 0 20px; padding: 11px 13px; background: #f7f6ff; border-radius: 11px; }
+    .auth-form { display: grid; gap: 13px; }
+    .auth-form label { display: grid; gap: 6px; color: #555a6c; font-size: 11px; font-weight: 650; }
+    .auth-form input {
+      width: 100%; height: 43px; padding: 0 12px; color: var(--ink); background: white;
+      border: 1px solid #e8eaf0; border-radius: 10px; outline: none; font-size: 13px;
+    }
+    .auth-form input:focus { border-color: #b6a7fa; box-shadow: 0 0 0 3px #7658e814; }
+    .auth-submit {
+      min-height: 43px; margin-top: 3px; color: white; background: var(--purple);
+      border: 0; border-radius: 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .auth-submit:hover { background: #6546d5; }
+    .auth-feedback { min-height: 18px; margin: 12px 0 0; color: #b34458; font-size: 11px; }
+    .auth-switch { padding: 0; color: var(--purple); background: none; border: 0; font-size: 11px; cursor: pointer; }
+    .auth-switch:disabled { display: none; }
+    .account-actions { display: flex; grid-column: 1 / -1; justify-content: flex-end; gap: 8px; }
+    .account-action {
+      padding: 7px 9px; color: var(--purple); background: var(--purple-light);
+      border: 0; border-radius: 9px; font-size: 10px; font-weight: 650; cursor: pointer;
+    }
+    .account-action:hover { background: #e8e2ff; }
+    .profile-button { padding: 0; background: none; border: 0; border-radius: 15px; cursor: pointer; }
+    .profile-button .avatar-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .appearance-controls { display: grid; gap: 14px; }
+    .appearance-label { display: grid; gap: 7px; color: #555a6c; font-size: 11px; font-weight: 650; }
+    .appearance-label input[type="file"] { width: 100%; color: var(--muted); font-size: 10px; }
+    .background-presets { display: flex; flex-wrap: wrap; gap: 9px; }
+    .background-preset {
+      display: flex; align-items: center; gap: 6px; padding: 6px 9px;
+      color: #555a6c; background: white; border: 1px solid #e8eaf0; border-radius: 9px;
+      font-size: 10px; cursor: pointer;
+    }
+    .background-preset[aria-pressed="true"] { border-color: var(--purple); box-shadow: 0 0 0 2px #7658e814; }
+    .background-swatch { width: 15px; height: 15px; border: 1px solid #00000012; border-radius: 5px; }
+    .appearance-note { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .dialog {
+      width: min(440px, calc(100% - 28px)); max-height: min(700px, calc(100% - 28px));
+      overflow-y: auto; padding: 24px; color: var(--ink); background: white; border: 1px solid var(--line);
+      border-radius: 18px; box-shadow: 0 24px 80px #20243a38;
+    }
+    .dialog::backdrop { background: #20243a75; }
+    .dialog-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .dialog-head h2 { margin: 0; font-size: 17px; }
+    .dialog-description { margin: 0 0 17px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .account-list { display: grid; gap: 8px; max-height: 130px; overflow: auto; margin: 15px 0; padding: 0; list-style: none; }
+    .account-list li { padding: 9px 11px; color: #555a6c; background: #f7f8fb; border-radius: 9px; font-size: 11px; }
+    .admin-section { margin-top: 21px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .admin-section h3 { margin: 0 0 7px; color: var(--ink); font-size: 13px; }
+    .admin-section .dialog-description { margin-bottom: 12px; }
+    .family-list { display: grid; gap: 10px; max-height: 180px; overflow: auto; margin: 12px 0 0; padding: 0; list-style: none; }
+    .family-card { padding: 12px; background: #f7f8fb; border: 1px solid var(--line); border-radius: 11px; }
+    .family-name { color: var(--ink); font-size: 12px; font-weight: 750; }
+    .family-members { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .member-select {
+      width: 100%; min-height: 84px; padding: 8px; color: var(--ink); background: white;
+      border: 1px solid #e8eaf0; border-radius: 10px; font: inherit; font-size: 11px;
+    }
+
+    body { color: var(--ink); background: radial-gradient(ellipse at 50% -20%, #172643 0, transparent 56%), var(--page); }
+    .app { background: var(--surface); border: 1px solid #27344b; box-shadow: 0 20px 80px #0008; }
+    .sidebar { background: #0e1727; border-color: var(--line); }
+    .brand-mark { background: linear-gradient(145deg, #a78bfa, #6d4cda); box-shadow: 0 0 22px #8b5cf655; border: 1px solid #c4b5fd66; }
+    .brand-name { color: #f4f7ff; }
+    .brand-name span { color: #5eead4; }
+    .section-label { color: #7385a5; }
+    .search { color: var(--ink); background: #141f32; border-color: #26334b; }
+    .search:focus, .auth-form input:focus { background: #17243a; border-color: #a78bfa; box-shadow: 0 0 0 3px #8b5cf82b; }
+    .search::placeholder, .contact-time, .contact-preview, .me-status { color: #8c9ab4; }
+    .contact:hover { background: #18243a; }
+    .contact.active { background: #282044; box-shadow: inset 2px 0 #5eead4; }
+    .online-dot { background: #4ade80; box-shadow: 0 0 8px #4ade8088; }
+    .contact-name, .me-name { color: #e8efff; }
+    .me-card { border-color: var(--line); }
+    .account-action, .background-preset { color: #d7ceff; background: #282044; border-color: #473b6b; }
+    .account-action:hover, .background-preset:hover { color: #5eead4; background: #302653; }
+    .conversation { background: #101a2b; }
+    .chat-header { background: #101a2b; border-color: var(--line); }
+    .person-name { color: #f0f5ff; }
+    .person-status, .message-time { color: #95a3bc; }
+    .messages { background: radial-gradient(ellipse at 86% 4%, #202044 0, transparent 36%), #101a2b; }
+    .messages[data-background="lavender"] { background: radial-gradient(ellipse at 86% 4%, #403365 0, transparent 40%), linear-gradient(#1b1930, #1b1930); }
+    .messages[data-background="sky"] { background: radial-gradient(ellipse at 86% 4%, #17445a 0, transparent 40%), linear-gradient(#102330, #102330); }
+    .messages[data-background="mint"] { background: radial-gradient(ellipse at 86% 4%, #155340 0, transparent 40%), linear-gradient(#10271f, #10271f); }
+    .messages[data-background="sunset"] { background: radial-gradient(ellipse at 86% 4%, #663a30 0, transparent 40%), linear-gradient(#2c1b20, #2c1b20); }
+    .day-divider { color: #8998b4; }
+    .day-divider::before, .day-divider::after { background: #2a3851; }
+    .bubble { color: #e1e9fa; background: #202d43; }
+    .mine .bubble { color: #07131d; background: linear-gradient(135deg, #5eead4, #38bdf8); }
+    .composer { background: #141f32; border-color: #2a3851; }
+    .composer:focus-within { border-color: #a78bfa; box-shadow: 0 0 0 3px #8b5cf82b; }
+    .composer textarea { color: #f0f5ff; }
+    .composer textarea::placeholder { color: #8292ae; }
+    .send-button, .auth-submit { color: #07131d; background: linear-gradient(135deg, #5eead4, #38bdf8); }
+    .send-button:hover, .auth-submit:hover { background: linear-gradient(135deg, #99f6e4, #7dd3fc); }
+    .icon-button, .more-button { color: #9cabc5; }
+    .icon-button:hover, .more-button:hover { color: #5eead4; background: #1d2b40; }
+    .auth-screen { background: radial-gradient(ellipse at 50% 0, #19294a 0, transparent 45%), #080d18; }
+    .auth-card, .dialog { color: var(--ink); background: #111a2b; border-color: #2a3851; box-shadow: 0 24px 80px #0009; }
+    .auth-title, .dialog-head h2, .dialog-description { color: #eff5ff; }
+    .auth-description, .auth-note, .auth-feedback, .appearance-note { color: #9aabc5; }
+    .auth-note { background: #18243a; }
+    .auth-form label, .appearance-label { color: #c4d0e4; }
+    .auth-form input, .member-select { color: #eff5ff; background: #141f32; border-color: #2d3b55; }
+    .account-list li, .family-card { color: #d7e2f5; background: #172338; border-color: #293852; }
+    .family-name { color: #eff5ff; }
+    .background-swatch { border-color: #71809a; }
+
+    @media (min-width: 1000px) {
+      body { display: grid; place-items: center; padding: 28px; }
+      .app { height: min(850px, calc(100vh - 56px)); border: 1px solid #eceef4; border-radius: 22px; }
+      .sidebar { border-radius: 22px 0 0 22px; }
+    }
+    @media (max-width: 700px) {
+      .auth-card { padding: 25px 21px; }
+      .app { display: block; height: 100dvh; min-height: 0; }
+      .sidebar, .conversation { height: 100%; }
+      .conversation { display: none; }
+      .app.chat-open .sidebar { display: none; }
+      .app.chat-open .conversation { display: flex; }
+      .brand { padding-top: 20px; }
+      .chat-header { min-height: 76px; padding: 12px 15px; }
+      .mobile-back { display: grid; width: 32px; height: 36px; place-items: center; padding: 0; color: #777d90; background: transparent; border: 0; cursor: pointer; }
+      .mobile-back svg { width: 20px; }
+      .person { gap: 9px; }
+      .header-actions { gap: 0; }
+      .header-actions .icon-button { width: 32px; }
+      .messages { padding: 21px 16px; }
+      .message-content { max-width: 82%; }
+      .composer-wrap { padding: 12px 13px max(14px, env(safe-area-inset-bottom)); }
+      .me-card { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-screen" id="auth-screen">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 18.5 4 21l4.3-1.3c1.1.5 2.4.8 3.7.8 5 0 9-3.7 9-8.2S17 4 12 4 3 7.7 3 12.3c0 2.4.8 4.5 2 6.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </div>
+        <div class="brand-name">chat<span>ify</span></div>
+      </div>
+      <div id="owner-setup" hidden>
+        <h1 class="auth-title">Set up the owner account</h1>
+        <p class="auth-description">Create the root owner login first. The owner can then create individual accounts for friends.</p>
+        <p class="auth-note">Prototype only: accounts are saved in this browser and do not provide real security or work across devices.</p>
+        <form class="auth-form" id="owner-form">
+          <label>Owner username<input name="username" required minlength="3" maxlength="24" autocomplete="username"></label>
+          <label>Password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <label>Confirm password<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label>
+          <button class="auth-submit" type="submit">Create owner account</button>
+        </form>
+      </div>
+      <div id="login-panel" hidden>
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="auth-description">Sign in with the username and password the owner gave you.</p>
+        <p class="auth-note">This demo lock is browser-local and is not suitable for protecting private messages.</p>
+        <form class="auth-form" id="login-form">
+          <label>Username<input name="username" required autocomplete="username"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="auth-submit" type="submit">Sign in</button>
+        </form>
+      </div>
+      <p class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <main class="app" id="app" hidden>
+    <aside class="sidebar" aria-label="Chats">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 18.5 4 21l4.3-1.3c1.1.5 2.4.8 3.7.8 5 0 9-3.7 9-8.2S17 4 12 4 3 7.7 3 12.3c0 2.4.8 4.5 2 6.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </div>
+        <div class="brand-name">chat<span>ify</span></div>
+      </div>
+      <div class="section-label">YOUR MESSAGES</div>
+      <label class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="search" class="search" type="search" placeholder="Search your friends..." autocomplete="off" aria-label="Search your friends">
+      </label>
+      <div class="section-label">RECENT CHATS</div>
+      <div class="contact-list" id="contact-list" role="list"></div>
+      <div class="me-card">
+        <button class="profile-button" id="profile-button" type="button" aria-label="Change profile picture and chat background" title="Change appearance">
+          <span class="avatar small" data-tone="lilac" id="profile-avatar" aria-hidden="true">Y</span>
+        </button>
+        <div class="me-copy"><div class="me-name" id="signed-in-name"></div><div class="me-status">Signed in</div></div>
+        <div class="account-actions">
+          <button class="account-action" id="appearance-settings" type="button">Style</button>
+          <button class="account-action" id="manage-admin" type="button" hidden>Admin</button>
+          <button class="account-action" id="sign-out" type="button">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="conversation" aria-label="Conversation">
+      <header class="chat-header" id="chat-header"></header>
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <div class="composer-wrap">
+        <form class="composer" id="composer">
+          <textarea id="message-input" rows="1" placeholder="Write a message..." aria-label="Write a message"></textarea>
+          <button class="send-button" type="submit" aria-label="Send message" title="Send message">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m21 3-7.4 18-3.8-7.8L2 9.5 21 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9.8 13.2 4.5-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <dialog class="dialog" id="admin-dialog">
+    <div class="dialog-head"><h2>Admin panel</h2><button class="icon-button" id="close-admin" type="button" aria-label="Close">✕</button></div>
+    <p class="dialog-description">Root owner controls. Create friend accounts and organize them into families. This browser-only demo is not secure or shared across devices.</p>
+    <form class="auth-form" id="account-form">
+      <label>Friend's username<input name="username" required minlength="3" maxlength="24" autocomplete="off"></label>
+      <label>Password to give them<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <button class="auth-submit" type="submit">Create account</button>
+    </form>
+    <p class="auth-feedback" id="account-feedback" role="status" aria-live="polite"></p>
+    <h3 class="section-label" style="margin:18px 0 8px">ACCOUNTS</h3>
+    <ul class="account-list" id="account-list"></ul>
+    <section class="admin-section" aria-labelledby="create-family-heading">
+      <h3 id="create-family-heading">Create a family</h3>
+      <p class="dialog-description">Add a family name and optionally choose existing accounts as members. Hold Ctrl (Windows) or Command (Mac) to select multiple members.</p>
+      <form class="auth-form" id="family-form">
+        <label>Family name<input name="name" required maxlength="32" autocomplete="off" placeholder="e.g. The Game Squad"></label>
+        <label>Family members<select class="member-select" id="family-members" name="members" multiple aria-label="Family members"></select></label>
+        <button class="auth-submit" type="submit">Create family</button>
+      </form>
+      <p class="auth-feedback" id="family-feedback" role="status" aria-live="polite"></p>
+      <h3 class="section-label" style="margin:18px 0 8px">FAMILIES</h3>
+      <ul class="family-list" id="family-list"></ul>
+    </section>
+  </dialog>
+  <dialog class="dialog" id="appearance-dialog">
+    <div class="dialog-head"><h2>Your appearance</h2><button class="icon-button" id="close-appearance" type="button" aria-label="Close">✕</button></div>
+    <p class="dialog-description">Choose how your profile and conversation look. These settings are saved for your account in this browser.</p>
+    <div class="appearance-controls">
+      <label class="appearance-label">Profile picture
+        <input id="profile-picture-input" type="file" accept="image/*">
+      </label>
+      <button class="account-action" id="remove-profile-picture" type="button">Remove profile picture</button>
+      <label class="appearance-label">Chat background photo
+        <input id="background-picture-input" type="file" accept="image/*">
+      </label>
+      <p class="appearance-note">Or choose a background color:</p>
+      <div class="background-presets" role="group" aria-label="Chat background color">
+        <button class="background-preset" type="button" data-background="default" aria-pressed="true"><span class="background-swatch" style="background:#fff"></span>White</button>
+        <button class="background-preset" type="button" data-background="lavender" aria-pressed="false"><span class="background-swatch" style="background:#eee9ff"></span>Lavender</button>
+        <button class="background-preset" type="button" data-background="sky" aria-pressed="false"><span class="background-swatch" style="background:#e5f3ff"></span>Sky</button>
+        <button class="background-preset" type="button" data-background="mint" aria-pressed="false"><span class="background-swatch" style="background:#e3f6ed"></span>Mint</button>
+        <button class="background-preset" type="button" data-background="sunset" aria-pressed="false"><span class="background-swatch" style="background:#fff0e8"></span>Sunset</button>
+      </div>
+      <button class="account-action" id="remove-background-picture" type="button">Remove background photo</button>
+      <p class="auth-feedback" id="appearance-feedback" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      const STORAGE_KEY = "chatify-demo-v1";
+      const ACCOUNTS_KEY = "chatify-demo-accounts-v1";
+      const SESSION_KEY = "chatify-demo-session-v1";
+      const APPEARANCE_KEY = "chatify-demo-appearance-v1";
+      const PASSWORD_ITERATIONS = 120000;
+      const starterFriends = [
+        { id: "maya", name: "Maya Chen", tone: "rose", online: true },
+        { id: "leo", name: "Leo Martinez", tone: "blue", online: true },
+        { id: "amina", name: "Amina Patel", tone: "mint", online: false },
+        { id: "noah", name: "Noah Williams", tone: "gold", online: true },
+        { id: "sophie", name: "Sophie Kim", tone: "lilac", online: false }
+      ];
+      const starterMessages = {
+        maya: [
+          { from: "maya", text: "Hey! How's your day going? 😊", time: "10:32 AM" },
+          { from: "you", text: "Pretty good! Just finished up some things. What are you up to?", time: "10:34 AM" },
+          { from: "maya", text: "I'm grabbing coffee downtown. Want to meet up later?", time: "10:36 AM" },
+          { from: "you", text: "That sounds lovely! What time were you thinking?", time: "10:38 AM" }
+        ],
+        leo: [
+          { from: "leo", text: "Did you see the new game trailer? It looks amazing!", time: "9:15 AM" },
+          { from: "you", text: "I did! The graphics are unreal 🤯", time: "9:19 AM" }
+        ],
+        amina: [
+          { from: "amina", text: "Thanks again for sending me those notes!", time: "Yesterday" },
+          { from: "you", text: "Of course! Hope they help 💛", time: "Yesterday" }
+        ],
+        noah: [
+          { from: "noah", text: "Weekend hike? The weather looks perfect 🌤️", time: "Yesterday" }
+        ],
+        sophie: [
+          { from: "sophie", text: "I found that little bookstore you told me about!", time: "Tue" }
+        ]
+      };
+      let state = loadState();
+      let activeId = state.friends[0] ? state.friends[0].id : null;
+      let accounts = loadAccounts();
+      let appearances = loadAppearances();
+      let currentAccount = null;
+      let currentAppearance = { picture: "", background: "default", backgroundImage: "" };
+
+      const app = document.getElementById("app");
+      const authScreen = document.getElementById("auth-screen");
+      const ownerSetup = document.getElementById("owner-setup");
+      const loginPanel = document.getElementById("login-panel");
+      const authFeedback = document.getElementById("auth-feedback");
+      const contactList = document.getElementById("contact-list");
+      const chatHeader = document.getElementById("chat-header");
+      const messagesEl = document.getElementById("messages");
+      const search = document.getElementById("search");
+      const input = document.getElementById("message-input");
+      const adminDialog = document.getElementById("admin-dialog");
+      const accountList = document.getElementById("account-list");
+      const familyList = document.getElementById("family-list");
+      const familyMembers = document.getElementById("family-members");
+
+      function loadAccounts() {
+        try {
+          const saved = localStorage.getItem(ACCOUNTS_KEY);
+          if (!saved) return [];
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.every(account =>
+            account && typeof account.username === "string" &&
+            typeof account.salt === "string" && typeof account.hash === "string" &&
+            (account.role === "owner" || account.role === "friend")
+          )) return parsed;
+          console.warn("Chatify account data was invalid; owner setup is required.");
+        } catch (error) {
+          console.warn("Chatify could not load browser-local accounts.", error);
+        }
+        return [];
+      }
+
+      function loadAppearances() {
+        try {
+          const saved = localStorage.getItem(APPEARANCE_KEY);
+          if (!saved) return {};
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+          console.warn("Chatify appearance settings were invalid; using defaults.");
+        } catch (error) {
+          console.warn("Chatify could not load appearance settings.", error);
+        }
+        return {};
+      }
+
+      function loadFamilies() {
+        try {
+          const saved = localStorage.getItem("chatify-demo-families-v1");
+          if (!saved) return [];
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.every(family =>
+            family && typeof family.id === "string" &&
+            typeof family.name === "string" &&
+            Array.isArray(family.members) &&
+            family.members.every(member => typeof member === "string")
+          )) return parsed;
+          console.warn("Chatify family data was invalid; using an empty family list.");
+        } catch (error) {
+          console.warn("Chatify could not load families.", error);
+        }
+        return [];
+      }
+
+      function saveFamilies() {
+        try {
+          localStorage.setItem("chatify-demo-families-v1", JSON.stringify(families));
+        } catch (error) {
+          console.warn("Chatify could not save families.", error);
+          throw new Error("Could not save this family in browser storage.");
+        }
+      }
+
+      const families = loadFamilies();
+
+      function saveAppearance() {
+        const username = currentAccount.username;
+        const previous = appearances[username];
+        appearances[username] = Object.assign({}, currentAppearance);
+        try {
+          localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearances));
+        } catch (error) {
+          console.warn("Chatify could not save appearance settings.", error);
+          if (previous) appearances[username] = previous;
+          else delete appearances[username];
+          currentAppearance = previous
+            ? Object.assign({}, previous)
+            : { picture: "", background: "default", backgroundImage: "" };
+          applyAppearance();
+          throw new Error("Could not save your appearance. Try a smaller image or clear some browser storage.");
+        }
+        applyAppearance();
+      }
+
+      function applyAppearance() {
+        const avatar = document.getElementById("profile-avatar");
+        avatar.replaceChildren();
+        if (currentAppearance.picture) {
+          const image = document.createElement("img");
+          image.className = "avatar-photo";
+          image.alt = "";
+          image.src = currentAppearance.picture;
+          avatar.append(image);
+        } else if (currentAccount) {
+          avatar.textContent = initials(currentAccount.username);
+        }
+
+        const selectedBackground = currentAppearance.background || "default";
+        messagesEl.dataset.background = selectedBackground;
+        if (currentAppearance.backgroundImage) {
+          messagesEl.style.backgroundImage =
+            `linear-gradient(rgba(8,13,24,.76), rgba(8,13,24,.76)), url("${currentAppearance.backgroundImage}")`;
+          messagesEl.style.backgroundSize = "cover";
+          messagesEl.style.backgroundPosition = "center";
+          messagesEl.style.backgroundRepeat = "no-repeat";
+        } else {
+          messagesEl.style.removeProperty("background-image");
+          messagesEl.style.removeProperty("background-size");
+          messagesEl.style.removeProperty("background-position");
+          messagesEl.style.removeProperty("background-repeat");
+        }
+        document.querySelectorAll(".background-preset").forEach(button => {
+          button.setAttribute(
+            "aria-pressed",
+            String(!currentAppearance.backgroundImage && button.dataset.background === selectedBackground)
+          );
+        });
+      }
+
+      function resizeImage(file, maxDimension) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) {
+            reject(new Error("Choose a valid image file."));
+            return;
+          }
+          if (file.size > 12 * 1024 * 1024) {
+            reject(new Error("Choose an image smaller than 12 MB."));
+            return;
+          }
+          const imageUrl = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => {
+            try {
+              const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+              canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+              canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", 0.78));
+            } catch (error) {
+              reject(new Error("This image could not be processed. Try another image."));
+            } finally {
+              URL.revokeObjectURL(imageUrl);
+            }
+          };
+          image.onerror = () => {
+            URL.revokeObjectURL(imageUrl);
+            reject(new Error("This image could not be opened. Try another image."));
+          };
+          image.src = imageUrl;
+        });
+      }
+
+      function saveAccounts() {
+        try {
+          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+        } catch (error) {
+          console.warn("Chatify could not save account data.", error);
+          throw new Error("Could not save this account in browser storage.");
+        }
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed.friends) && parsed.messages && typeof parsed.messages === "object") return parsed;
+          }
+        } catch (error) {
+          console.warn("Chatify could not load saved chats; starting with the demo conversations.", error);
+        }
+        return { friends: starterFriends, messages: starterMessages };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          console.warn("Chatify could not save this message in local storage.", error);
+        }
+      }
+
+      function bytesToHex(bytes) {
+        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function hashPassword(password, saltHex) {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error("Password hashing is unavailable in this browser. Open the app in a modern browser.");
+        }
+        const salt = new Uint8Array(saltHex.match(/.{2}/g).map(byte => parseInt(byte, 16)));
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+        const bits = await crypto.subtle.deriveBits(
+          { name: "PBKDF2", salt, iterations: PASSWORD_ITERATIONS, hash: "SHA-256" },
+          key,
+          256
+        );
+        return bytesToHex(bits);
+      }
+
+      async function createAccount(username, password, role) {
+        const normalizedUsername = username.trim().toLowerCase();
+        if (!/^[a-zA-Z0-9._-]{3,24}$/.test(username.trim())) {
+          throw new Error("Use 3–24 letters, numbers, dots, underscores, or hyphens for the username.");
+        }
+        if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
+        if (accounts.some(account => account.username === normalizedUsername)) {
+          throw new Error("That username is already taken.");
+        }
+        const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+        const hash = await hashPassword(password, salt);
+        const account = { username: normalizedUsername, salt, hash, role };
+        accounts.push(account);
+        try {
+          saveAccounts();
+        } catch (error) {
+          accounts.pop();
+          throw error;
+        }
+        return account;
+      }
+
+      async function verifyPassword(account, password) {
+        const candidate = await hashPassword(password, account.salt);
+        return candidate === account.hash;
+      }
+
+      function updateAuthView() {
+        const signedIn = Boolean(currentAccount);
+        authScreen.hidden = signedIn;
+        app.hidden = !signedIn;
+        if (!signedIn) {
+          ownerSetup.hidden = accounts.length !== 0;
+          loginPanel.hidden = accounts.length === 0;
+          return;
+        }
+        document.getElementById("signed-in-name").textContent = currentAccount.username;
+        currentAppearance = Object.assign(
+          { picture: "", background: "default", backgroundImage: "" },
+          appearances[currentAccount.username] || {}
+        );
+        applyAppearance();
+        document.getElementById("manage-admin").hidden = currentAccount.role !== "owner";
+        render();
+      }
+
+      function signIn(account) {
+        try {
+          sessionStorage.setItem(SESSION_KEY, account.username);
+        } catch (error) {
+          console.warn("Chatify could not start a sign-in session.", error);
+          throw new Error("Could not start a session in this browser.");
+        }
+        currentAccount = account;
+        authFeedback.textContent = "";
+        updateAuthView();
+      }
+
+      function renderAccounts() {
+        accountList.innerHTML = accounts.map(account =>
+          `<li>${escapeHtml(account.username)}${account.role === "owner" ? " · owner" : ""}</li>`
+        ).join("");
+        const friendAccounts = accounts.filter(account => account.role === "friend");
+        familyMembers.replaceChildren(...friendAccounts.map(account => {
+          const option = document.createElement("option");
+          option.value = account.username;
+          option.textContent = account.username;
+          return option;
+        }));
+      }
+
+      function renderFamilies() {
+        familyList.replaceChildren(...families.map(family => {
+          const item = document.createElement("li");
+          item.className = "family-card";
+          const name = document.createElement("div");
+          name.className = "family-name";
+          name.textContent = family.name;
+          const members = document.createElement("div");
+          members.className = "family-members";
+          members.textContent = family.members.length
+            ? "Members: " + family.members.join(", ")
+            : "No members yet";
+          item.append(name, members);
+          return item;
+        }));
+        if (!families.length) {
+          const empty = document.createElement("li");
+          empty.className = "family-members";
+          empty.textContent = "No families created yet.";
+          familyList.append(empty);
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[char]));
+      }
+
+      function initials(name) {
+        return name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+      }
+
+      function timeLabel(message) {
+        return message ? message.time : "";
+      }
+
+      function renderContacts() {
+        const query = search.value.trim().toLowerCase();
+        const friends = state.friends.filter(friend =>
+          friend.name.toLowerCase().includes(query)
+        );
+        contactList.innerHTML = friends.length ? friends.map(friend => {
+          const history = state.messages[friend.id] || [];
+          const last = history[history.length - 1];
+          return `<button class="contact${friend.id === activeId ? " active" : ""}" type="button" role="listitem" data-id="${escapeHtml(friend.id)}" aria-current="${friend.id === activeId ? "true" : "false"}">
+            <span class="avatar-wrap"><span class="avatar" data-tone="${escapeHtml(friend.tone)}">${escapeHtml(initials(friend.name))}</span>${friend.online ? '<span class="online-dot" aria-label="Online"></span>' : ""}</span>
+            <span class="contact-copy"><span class="contact-top"><span class="contact-name">${escapeHtml(friend.name)}</span><span class="contact-time">${escapeHtml(timeLabel(last))}</span></span><span class="contact-bottom"><span class="contact-preview">${last ? escapeHtml(last.text) : "Say hello!"}</span></span></span>
+          </button>`;
+        }).join("") : '<div class="empty-state"><strong>No friends found</strong>Try another name.</div>';
+      }
+
+      function renderHeader() {
+        const friend = state.friends.find(item => item.id === activeId);
+        if (!friend) {
+          chatHeader.innerHTML = "";
+          messagesEl.innerHTML = '<div class="empty-state"><strong>No conversations yet</strong>Pick a friend to start chatting.</div>';
+          return;
+        }
+        chatHeader.innerHTML = `
+          <div class="person">
+            <button type="button" class="mobile-back" id="mobile-back" aria-label="Back to chats"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 18-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <span class="avatar-wrap"><span class="avatar large" data-tone="${escapeHtml(friend.tone)}">${escapeHtml(initials(friend.name))}</span>${friend.online ? '<span class="online-dot"></span>' : ""}</span>
+            <span class="person-info"><span class="person-name">${escapeHtml(friend.name)}</span><span class="person-status">${friend.online ? '<span class="online-dot"></span>Online now' : "Last seen recently"}</span></span>
+          </div>
+          <div class="header-actions">
+            <button class="icon-button" type="button" aria-label="Voice call" title="Voice call"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7.2 3.5H4.8c-.8 0-1.4.7-1.3 1.5.8 8.3 7.4 14.9 15.7 15.7.8.1 1.5-.5 1.5-1.3V17l-4.4-2-2.1 2.1a14 14 0 0 1-6.3-6.3L10 8.7l-2.8-5.2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="icon-button" type="button" aria-label="Video call" title="Video call"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 10 5-3v10l-5-3v-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
+            <button class="icon-button" type="button" aria-label="More conversation options" title="More options"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+          </div>`;
+        const back = document.getElementById("mobile-back");
+        back.addEventListener("click", () => app.classList.remove("chat-open"));
+      }
+
+      function renderMessages(keepPosition) {
+        const friend = state.friends.find(item => item.id === activeId);
+        if (!friend) {
+          renderHeader();
+          return;
+        }
+        const history = state.messages[friend.id] || [];
+        messagesEl.innerHTML = `<div class="day-divider"><span>Today</span></div>` + (history.length ? history.map(message => {
+          const mine = message.from === "you";
+          return `<div class="message-row${mine ? " mine" : ""}">
+            ${mine ? "" : `<span class="avatar message-avatar" data-tone="${escapeHtml(friend.tone)}" aria-hidden="true">${escapeHtml(initials(friend.name))}</span>`}
+            <div class="message-content"><div class="bubble">${escapeHtml(message.text)}</div><div class="message-time">${escapeHtml(message.time)}${mine ? " · Sent" : ""}</div></div>
+          </div>`;
+        }).join("") : '<div class="empty-state"><strong>Say hello to ' + escapeHtml(friend.name.split(" ")[0]) + '!</strong>Your conversation starts here.</div>');
+        if (!keepPosition) messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      function render() {
+        renderContacts();
+        renderHeader();
+        renderMessages(false);
+      }
+
+      function selectFriend(id) {
+        activeId = id;
+        render();
+        app.classList.add("chat-open");
+        input.focus({ preventScroll: true });
+      }
+
+      contactList.addEventListener("click", event => {
+        const button = event.target.closest("[data-id]");
+        if (button) selectFriend(button.dataset.id);
+      });
+
+      search.addEventListener("input", renderContacts);
+
+      document.getElementById("composer").addEventListener("submit", event => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || !activeId) return;
+        const history = state.messages[activeId] || (state.messages[activeId] = []);
+        history.push({
+          from: "you",
+          text,
+          time: new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" }).format(new Date())
+        });
+        input.value = "";
+        input.style.height = "auto";
+        saveState();
+        render();
+        input.focus();
+      });
+
+      input.addEventListener("input", () => {
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight, 110) + "px";
+      });
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          document.getElementById("composer").requestSubmit();
+        }
+      });
+
+      document.getElementById("owner-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const username = form.elements.username.value.trim();
+        const password = form.elements.password.value;
+        const confirm = form.elements.confirm.value;
+        authFeedback.textContent = "";
+        if (password !== confirm) {
+          authFeedback.textContent = "The passwords do not match.";
+          return;
+        }
+        try {
+          const owner = await createAccount(username, password, "owner");
+          form.reset();
+          signIn(owner);
+        } catch (error) {
+          authFeedback.textContent = error.message;
+        }
+      });
+
+      document.getElementById("login-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const username = form.elements.username.value.trim().toLowerCase();
+        const password = form.elements.password.value;
+        authFeedback.textContent = "";
+        try {
+          const account = accounts.find(item => item.username === username);
+          if (!account || !(await verifyPassword(account, password))) {
+            authFeedback.textContent = "Username or password is incorrect.";
+            return;
+          }
+          form.reset();
+          signIn(account);
+        } catch (error) {
+          authFeedback.textContent = error.message;
+        }
+      });
+
+      document.getElementById("manage-admin").addEventListener("click", () => {
+        if (!currentAccount || currentAccount.role !== "owner") return;
+        renderAccounts();
+        renderFamilies();
+        document.getElementById("account-feedback").textContent = "";
+        document.getElementById("family-feedback").textContent = "";
+        adminDialog.showModal();
+      });
+
+      const appearanceDialog = document.getElementById("appearance-dialog");
+      const appearanceFeedback = document.getElementById("appearance-feedback");
+      const profilePictureInput = document.getElementById("profile-picture-input");
+      const backgroundPictureInput = document.getElementById("background-picture-input");
+      const openAppearance = () => {
+        if (!currentAccount) return;
+        appearanceFeedback.textContent = "";
+        applyAppearance();
+        appearanceDialog.showModal();
+      };
+
+      document.getElementById("appearance-settings").addEventListener("click", openAppearance);
+      document.getElementById("profile-button").addEventListener("click", openAppearance);
+      document.getElementById("close-appearance").addEventListener("click", () => appearanceDialog.close());
+      appearanceDialog.addEventListener("click", event => {
+        if (event.target === appearanceDialog) appearanceDialog.close();
+      });
+
+      profilePictureInput.addEventListener("change", async () => {
+        if (!profilePictureInput.files.length) return;
+        appearanceFeedback.style.color = "";
+        appearanceFeedback.textContent = "";
+        try {
+          currentAppearance.picture = await resizeImage(profilePictureInput.files[0], 320);
+          saveAppearance();
+          appearanceFeedback.style.color = "#268767";
+          appearanceFeedback.textContent = "Profile picture updated.";
+        } catch (error) {
+          appearanceFeedback.textContent = error.message;
+        } finally {
+          profilePictureInput.value = "";
+        }
+      });
+
+      backgroundPictureInput.addEventListener("change", async () => {
+        if (!backgroundPictureInput.files.length) return;
+        appearanceFeedback.style.color = "";
+        appearanceFeedback.textContent = "";
+        try {
+          currentAppearance.backgroundImage = await resizeImage(backgroundPictureInput.files[0], 1400);
+          saveAppearance();
+          appearanceFeedback.style.color = "#268767";
+          appearanceFeedback.textContent = "Chat background updated.";
+        } catch (error) {
+          appearanceFeedback.textContent = error.message;
+        } finally {
+          backgroundPictureInput.value = "";
+        }
+      });
+
+      document.getElementById("remove-profile-picture").addEventListener("click", () => {
+        try {
+          currentAppearance.picture = "";
+          saveAppearance();
+          appearanceFeedback.style.color = "#268767";
+          appearanceFeedback.textContent = "Profile picture removed.";
+        } catch (error) {
+          appearanceFeedback.style.color = "";
+          appearanceFeedback.textContent = error.message;
+        }
+      });
+
+      document.getElementById("remove-background-picture").addEventListener("click", () => {
+        try {
+          currentAppearance.backgroundImage = "";
+          saveAppearance();
+          appearanceFeedback.style.color = "#268767";
+          appearanceFeedback.textContent = "Chat background photo removed.";
+        } catch (error) {
+          appearanceFeedback.style.color = "";
+          appearanceFeedback.textContent = error.message;
+        }
+      });
+
+      document.querySelectorAll(".background-preset").forEach(button => {
+        button.addEventListener("click", () => {
+          try {
+            currentAppearance.background = button.dataset.background;
+            currentAppearance.backgroundImage = "";
+            saveAppearance();
+            appearanceFeedback.style.color = "#268767";
+            appearanceFeedback.textContent = "Chat background updated.";
+          } catch (error) {
+            appearanceFeedback.style.color = "";
+            appearanceFeedback.textContent = error.message;
+          }
+        });
+      });
+
+      document.getElementById("close-admin").addEventListener("click", () => adminDialog.close());
+      adminDialog.addEventListener("click", event => {
+        if (event.target === adminDialog) adminDialog.close();
+      });
+
+      document.getElementById("account-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!currentAccount || currentAccount.role !== "owner") return;
+        const form = event.currentTarget;
+        const feedback = document.getElementById("account-feedback");
+        feedback.textContent = "";
+        try {
+          await createAccount(form.elements.username.value.trim(), form.elements.password.value, "friend");
+          form.reset();
+          renderAccounts();
+          renderFamilies();
+          feedback.style.color = "#268767";
+          feedback.textContent = "Account created. Give the friend their username and password now.";
+        } catch (error) {
+          feedback.style.color = "";
+          feedback.textContent = error.message;
+        }
+      });
+
+      document.getElementById("family-form").addEventListener("submit", event => {
+        event.preventDefault();
+        if (!currentAccount || currentAccount.role !== "owner") return;
+        const form = event.currentTarget;
+        const feedback = document.getElementById("family-feedback");
+        const name = form.elements.name.value.trim();
+        feedback.style.color = "";
+        feedback.textContent = "";
+
+        if (!name) {
+          feedback.textContent = "Enter a family name.";
+          return;
+        }
+        if (families.some(family => family.name.toLowerCase() === name.toLowerCase())) {
+          feedback.textContent = "A family with that name already exists.";
+          return;
+        }
+
+        const members = Array.from(familyMembers.selectedOptions, option => option.value);
+        const family = {
+          id: bytesToHex(crypto.getRandomValues(new Uint8Array(8))),
+          name,
+          members
+        };
+        families.push(family);
+        try {
+          saveFamilies();
+          form.reset();
+          renderFamilies();
+          feedback.style.color = "#5eead4";
+          feedback.textContent = "Family created.";
+        } catch (error) {
+          families.pop();
+          feedback.textContent = error.message;
+        }
+      });
+
+      document.getElementById("sign-out").addEventListener("click", () => {
+        try {
+          sessionStorage.removeItem(SESSION_KEY);
+        } catch (error) {
+          console.warn("Chatify could not clear the browser session.", error);
+        }
+        currentAccount = null;
+        updateAuthView();
+      });
+
+      try {
+        const rememberedUsername = sessionStorage.getItem(SESSION_KEY);
+        currentAccount = accounts.find(account => account.username === rememberedUsername) || null;
+      } catch (error) {
+        console.warn("Chatify could not restore the browser session.", error);
+      }
+      updateAuthView();
+    })();
+  </script>
+</body>
+</html>
